@@ -1,0 +1,133 @@
+:root {
+  --color-primary: #ffffff; /* Used for buttons on red */
+  --color-primary-dark: #f1f3f4;
+  --color-secondary: #ffc107; /* Yellow highlights */
+  --color-bg: #90040D; /* SFC Deep Red Background */
+  --color-surface: #a20712; /* Slightly lighter red for cards */
+  --color-text: #ffffff; /* White text everywhere */
+  --color-text-muted: #ffcccc; /* Muted pink/white */
+  --border-color: #bf1c26;
+
+  --font-main: 'Inter', sans-serif;
+
+  --shadow-sm: 0 2px 5px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  
+  --transition-fast: 0.2s ease-in-out;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-main);
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+/* Typography */
+h1, h2, h3, h4 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.text-gradient, .title-glow {
+  color: var(--color-primary);
+  text-transform: uppercase;
+}
+
+/* Base Form Controls (Re-styled for clean standard look instead of glass) */
+.input-glass {
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--color-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-family: var(--font-main);
+  outline: none;
+  transition: border-color var(--transition-fast);
+
+  &:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(228, 0, 43, 0.1);
+  }
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  background: var(--color-primary);
+  color: var(--color-bg);
+  border: none;
+  border-radius: 999px; /* Pill shape like KFC */
+  font-weight: 800;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-transform: uppercase;
+  font-size: 0.9rem;
+  letter-spacing: 0.5px;
+
+  &:hover {
+    background: var(--color-primary-dark);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(228, 0, 43, 0.3);
+  }
+  
+  &:disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+  }
+}
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  background: transparent;
+  color: var(--color-text);
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+
+  &:hover {
+    background: #f1f3f4;
+  }
+}
+
+/* Container Panels (Re-styled away from glassmorphism) */
+.glass-panel {
+  background: var(--color-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.glass-card {
+  background: var(--color-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+  overflow: hidden;
+
+  &:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+  }
+}

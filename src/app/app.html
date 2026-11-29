@@ -1,0 +1,39 @@
+<router-outlet></router-outlet>
+
+@if (confirmDialog.dialog(); as dlg) {
+  <div class="sfc-dialog-overlay" (click)="confirmDialog.respond(false)">
+    <div class="sfc-dialog-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <div class="sfc-dialog-header">
+        <span class="sfc-dialog-brand">🐔 COCKY'S FRIED CHICKEN</span>
+        <button type="button" class="sfc-dialog-close" (click)="confirmDialog.respond(false)" aria-label="Close">✖</button>
+      </div>
+      <h2 class="sfc-dialog-title">{{ dlg.title }}</h2>
+      <p class="sfc-dialog-message">{{ dlg.message }}</p>
+      <div class="sfc-dialog-actions">
+        @if (dlg.showCancel !== false) {
+          <button type="button" class="sfc-dialog-btn-cancel" (click)="confirmDialog.respond(false)">
+            {{ dlg.cancelText || 'Cancel' }}
+          </button>
+        }
+        <button
+          type="button"
+          class="sfc-dialog-btn-confirm"
+          [class.sfc-dialog-btn-danger]="dlg.danger"
+          (click)="confirmDialog.respond(true)">
+          {{ dlg.confirmText || 'Confirm' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (notifications.toasts().length > 0) {
+  <div class="toast-stack" aria-live="polite">
+    @for (toast of notifications.toasts(); track toast.id) {
+      <div class="toast-item" [class]="'toast-' + toast.type">
+        <span>{{ toast.text }}</span>
+        <button type="button" class="toast-close" (click)="notifications.dismiss(toast.id)">✖</button>
+      </div>
+    }
+  </div>
+}

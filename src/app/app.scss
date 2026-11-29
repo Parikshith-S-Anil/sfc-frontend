@@ -1,0 +1,163 @@
+.sfc-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 10050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.sfc-dialog-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-secondary);
+  border-radius: 20px;
+  padding: 24px;
+  color: var(--color-text);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+  animation: sfcDialogPop 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes sfcDialogPop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.sfc-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.sfc-dialog-brand {
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: var(--color-secondary);
+}
+
+.sfc-dialog-close {
+  background: rgba(255, 255, 255, 0.14);
+  border: none;
+  color: #fff;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-weight: 900;
+}
+
+.sfc-dialog-close:hover {
+  background: var(--color-secondary);
+  color: #000;
+}
+
+.sfc-dialog-title {
+  font-size: 1.45rem;
+  font-weight: 900;
+  margin-bottom: 8px;
+  color: #fff;
+}
+
+.sfc-dialog-message {
+  font-size: 0.98rem;
+  color: var(--color-text-muted);
+  margin-bottom: 22px;
+  line-height: 1.5;
+}
+
+.sfc-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.sfc-dialog-btn-cancel {
+  padding: 10px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sfc-dialog-btn-cancel:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.sfc-dialog-btn-confirm {
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: none;
+  background: var(--color-secondary);
+  color: #000;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.sfc-dialog-btn-confirm:hover {
+  filter: brightness(1.06);
+}
+
+.sfc-dialog-btn-danger {
+  background: #fff;
+  color: var(--color-bg);
+}
+
+.toast-stack {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 380px;
+}
+
+.toast-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.toast-success {
+  background: #1b8a4b;
+}
+
+.toast-error {
+  background: #c62828;
+}
+
+.toast-info {
+  background: #333;
+}
+
+.toast-close {
+  background: transparent;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 900;
+}
