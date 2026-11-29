@@ -105,7 +105,6 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
 
         <div class="auth-links">
           <span>Already have an account? <a routerLink="/login">Sign In</a></span>
-          <a routerLink="/menu" class="back-link">← Browse Menu</a>
         </div>
       </div>
     </div>
@@ -199,11 +198,6 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
     }
     .auth-links a:hover {
       text-decoration: underline;
-    }
-    .back-link {
-      font-size: 0.85rem;
-      color: var(--color-text) !important;
-      opacity: 0.85;
     }
   `]
 })
