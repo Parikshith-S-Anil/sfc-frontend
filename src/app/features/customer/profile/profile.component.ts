@@ -6,6 +6,10 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ProfileService } from '../../../core/services/profile.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { OrderDto } from '../../../core/models/order.models';
+import { ShopInfo } from '../../../core/models/shop.models';
+
+export const APP_VERSION = '1.1.0';
+const AGREEMENT_STORAGE_KEY = 'sfc_agreement_accepted';
 
 type ProfileTab = 'details' | 'orders' | 'about' | 'agreement' | 'shop';
 
@@ -161,21 +165,81 @@ const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
       @if (activeTab() === 'about') {
         <section class="sfc-card">
           <h2 class="section-heading">Application Specification</h2>
-          <p class="placeholder-text">App info loads here.</p>
+          <dl class="details-list">
+            <div class="detail-row"><dt>App</dt><dd>SFC Kadakkal — Cocky's Fried Chicken</dd></div>
+            <div class="detail-row"><dt>Version</dt><dd>{{ appVersion }}</dd></div>
+            <div class="detail-row"><dt>Platforms</dt><dd>Web (this app) · Android · iOS</dd></div>
+          </dl>
+          <h3 class="sub-heading">Features</h3>
+          <ul class="feature-list">
+            <li>Browse the full menu by category, with offers and add-ons</li>
+            <li>Cart with live server-side price quotes</li>
+            <li>Checkout via WhatsApp — pickup or home delivery</li>
+            <li>Order history and profile management for signed-in customers</li>
+            <li>Event posters and celebration wishes</li>
+          </ul>
+          <h3 class="sub-heading">System Requirements</h3>
+          <ul class="feature-list">
+            <li>Web: any evergreen browser (Chrome, Edge, Firefox, Safari)</li>
+            <li>Mobile: Android 8.0+ or iOS 13+</li>
+            <li>Internet connection required for ordering</li>
+          </ul>
         </section>
       }
 
       @if (activeTab() === 'agreement') {
         <section class="sfc-card">
           <h2 class="section-heading">Application Agreement</h2>
-          <p class="placeholder-text">Agreement loads here.</p>
+          <div class="agreement-scroll" tabindex="0">
+            <h3>User Agreement — SFC Kadakkal</h3>
+            <p>By creating an account or placing an order through the SFC Kadakkal application, you agree to the terms below.</p>
+            <h4>1. Ordering</h4>
+            <p>Orders placed in the app are transmitted to the store via WhatsApp. An order is confirmed only when the store acknowledges it on WhatsApp. Prices shown are calculated by the store's server; delivery charges, if any, are confirmed by the store before dispatch.</p>
+            <h4>2. Pickup &amp; Delivery</h4>
+            <p>Pickup orders are collected at the store counter. Delivery is available within the store's service area; the delivery address you provide must be accurate and reachable by phone.</p>
+            <h4>3. Cancellation</h4>
+            <p>To cancel or change an order, contact the store by phone or WhatsApp as soon as possible. Orders already prepared or dispatched may not be cancellable.</p>
+            <h4>4. Your Account</h4>
+            <p>You are responsible for keeping your login credentials confidential. Profile details (name, phone, email, address) are used only to process your orders and to show your order history.</p>
+            <h4>5. Privacy</h4>
+            <p>We store the personal details you provide and your order records. We do not sell your data. Order messages are sent through WhatsApp and are subject to WhatsApp's own terms.</p>
+            <h4>6. Availability</h4>
+            <p>Menu items, offers, and opening hours may change without notice. The store may refuse or cancel orders in exceptional circumstances (item unavailability, service-area limits, or force majeure).</p>
+            <h4>7. Liability</h4>
+            <p>The app is provided "as is". The store's liability for any order is limited to the value of that order.</p>
+          </div>
+          <label class="agreement-accept">
+            <input type="checkbox" [checked]="agreementAccepted()" (change)="setAgreementAccepted($any($event.target).checked)">
+            <span>I have read and accept the User Agreement</span>
+          </label>
         </section>
       }
 
       @if (activeTab() === 'shop') {
         <section class="sfc-card">
           <h2 class="section-heading">Shop Info</h2>
-          <p class="placeholder-text">Shop info loads here.</p>
+          @if (shopLoading()) {
+            <p class="placeholder-text">Loading shop details...</p>
+          } @else if (shopError()) {
+            <p class="field-error">Could not load shop details.</p>
+            <button type="button" class="btn-cancel" (click)="loadShopInfo()">Retry</button>
+          } @else if (shop(); as info) {
+            <dl class="details-list">
+              <div class="detail-row"><dt>Store</dt><dd>{{ info.brandName }}</dd></div>
+              <div class="detail-row"><dt>Tagline</dt><dd>{{ info.tagline }}</dd></div>
+              <div class="detail-row"><dt>Address</dt><dd>{{ info.address }}</dd></div>
+              <div class="detail-row"><dt>Phone</dt><dd>{{ info.phone }}</dd></div>
+              <div class="detail-row"><dt>WhatsApp</dt><dd>{{ info.whatsAppNumber }}</dd></div>
+              <div class="detail-row"><dt>Email</dt><dd>{{ info.email }}</dd></div>
+            </dl>
+            <h3 class="sub-heading">Opening Hours</h3>
+            <table class="hours-table">
+              @for (entry of info.openingHours; track entry.day) {
+                <tr><td>{{ entry.day }}</td><td>{{ entry.hours }}</td></tr>
+              }
+            </table>
+            <a class="btn-map" [href]="info.mapUrl" target="_blank" rel="noopener">📍 Open in Maps</a>
+          }
         </section>
       }
     </main>
@@ -251,6 +315,20 @@ const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
     .detail-grand-total { display: flex; justify-content: space-between; font-weight: 900; font-size: 1.1rem; color: var(--color-secondary); padding-top: 10px; }
     .btn-load-more { margin-top: 16px; width: 100%; background: transparent; color: white; border: 1px solid rgba(255,255,255,0.25); padding: 12px; border-radius: 999px; font-weight: 800; cursor: pointer; }
     .btn-load-more:disabled { opacity: 0.6; cursor: wait; }
+    .sub-heading { font-size: 1rem; font-weight: 900; color: var(--color-secondary); margin: 20px 0 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .feature-list { margin: 0; padding-left: 20px; color: var(--color-text-muted); }
+    .feature-list li { margin-bottom: 6px; }
+    .agreement-scroll { max-height: 50vh; overflow-y: auto; padding: 16px; background: rgba(0,0,0,0.15); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; font-size: 0.9rem; line-height: 1.6; }
+    .agreement-scroll h3 { color: var(--color-secondary); margin-bottom: 10px; }
+    .agreement-scroll h4 { margin: 14px 0 6px; }
+    .agreement-scroll p { color: var(--color-text-muted); margin-bottom: 8px; }
+    .agreement-accept { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-weight: 700; cursor: pointer; }
+    .agreement-accept input { width: 18px; height: 18px; accent-color: var(--color-secondary); cursor: pointer; }
+    .hours-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+    .hours-table td { padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 0.9rem; }
+    .hours-table td:first-child { font-weight: 800; color: #ffcccc; }
+    .btn-map { display: inline-block; background: var(--color-secondary); color: black; font-weight: 900; padding: 12px 24px; border-radius: 999px; text-decoration: none; }
+    .btn-map:hover { filter: brightness(1.06); }
   `]
 })
 export class ProfileComponent {
@@ -395,5 +473,38 @@ export class ProfileComponent {
 
   selectShop(): void {
     this.activeTab.set('shop');
+    if (!this.shop() && !this.shopLoading()) {
+      this.loadShopInfo();
+    }
+  }
+
+  readonly appVersion = APP_VERSION;
+  readonly agreementAccepted = signal(localStorage.getItem(AGREEMENT_STORAGE_KEY) === 'true');
+  readonly shop = signal<ShopInfo | null>(null);
+  readonly shopLoading = signal(false);
+  readonly shopError = signal(false);
+
+  setAgreementAccepted(accepted: boolean): void {
+    this.agreementAccepted.set(accepted);
+    if (accepted) {
+      localStorage.setItem(AGREEMENT_STORAGE_KEY, 'true');
+    } else {
+      localStorage.removeItem(AGREEMENT_STORAGE_KEY);
+    }
+  }
+
+  loadShopInfo(): void {
+    this.shopLoading.set(true);
+    this.shopError.set(false);
+    this.profile.shopInfo().subscribe({
+      next: (info) => {
+        this.shop.set(info);
+        this.shopLoading.set(false);
+      },
+      error: () => {
+        this.shopLoading.set(false);
+        this.shopError.set(true);
+      }
+    });
   }
 }

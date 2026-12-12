@@ -193,4 +193,81 @@ describe('ProfileComponent & customerAuthGuard', () => {
       expect(link).toBeTruthy();
     });
   });
+
+  describe('About / Agreement / Shop tabs', () => {
+    const shopInfo = {
+      brandName: "COCKY'S FRIED CHICKEN",
+      tagline: 'SFC Kadakkal • Love at First Bite',
+      address: 'Kadakkal, Kollam, Kerala 691536',
+      phone: '+91 81398 22095',
+      whatsAppNumber: '918139822095',
+      email: 'hello@sfckadakkal.example',
+      currencySymbol: '₹',
+      mapUrl: 'https://maps.app.goo.gl/p919LegqTZ94YudB6',
+      openingHours: [{ day: 'Monday - Sunday', hours: '11:00 AM - 11:00 PM' }]
+    };
+
+    it('about tab shows the app version and feature list', () => {
+      seedSession();
+      const fixture = TestBed.createComponent(ProfileComponent);
+      fixture.detectChanges();
+      fixture.componentInstance.activeTab.set('about');
+      fixture.detectChanges();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('1.1.0');
+      expect(text).toContain('WhatsApp');
+    });
+
+    it('agreement checkbox persists acceptance to localStorage', () => {
+      seedSession();
+      const fixture = TestBed.createComponent(ProfileComponent);
+      fixture.detectChanges();
+      fixture.componentInstance.activeTab.set('agreement');
+      fixture.detectChanges();
+
+      const checkbox = (fixture.nativeElement as HTMLElement).querySelector(
+        'input[type="checkbox"]'
+      ) as HTMLInputElement;
+      expect(checkbox.checked).toBe(false);
+      checkbox.click();
+      fixture.detectChanges();
+
+      expect(localStorage.getItem('sfc_agreement_accepted')).toBe('true');
+    });
+
+    it('agreement checkbox restores a previously accepted state', () => {
+      localStorage.setItem('sfc_agreement_accepted', 'true');
+      seedSession();
+      const fixture = TestBed.createComponent(ProfileComponent);
+      fixture.detectChanges();
+      fixture.componentInstance.activeTab.set('agreement');
+      fixture.detectChanges();
+
+      const checkbox = (fixture.nativeElement as HTMLElement).querySelector(
+        'input[type="checkbox"]'
+      ) as HTMLInputElement;
+      expect(checkbox.checked).toBe(true);
+    });
+
+    it('shop tab loads shop info and renders name, hours, and map link', () => {
+      seedSession();
+      const fixture = TestBed.createComponent(ProfileComponent);
+      fixture.detectChanges();
+      fixture.componentInstance.selectShop();
+      fixture.detectChanges();
+
+      httpMock
+        .expectOne(`${environment.apiBaseUrl}/shop/info`)
+        .flush({ success: true, data: shopInfo });
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.textContent).toContain("COCKY'S FRIED CHICKEN");
+      expect(el.textContent).toContain('11:00 AM - 11:00 PM');
+      const mapLink = el.querySelector(`a[href="${shopInfo.mapUrl}"]`) as HTMLAnchorElement;
+      expect(mapLink).toBeTruthy();
+      expect(mapLink.getAttribute('rel')).toContain('noopener');
+    });
+  });
 });
