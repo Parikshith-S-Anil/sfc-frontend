@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -15,16 +15,16 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
     <!-- CELEBRATION MODAL -->
     @if (activeWish(); as wish) {
       @if (!isWishDismissed(wish.id)) {
-        <div class="wish-modal-overlay">
+        <div class="wish-modal-overlay" [class.wish-fading]="wishClosing()">
           <div class="wish-modal-content box-glass">
-            <button class="wish-close-btn" (click)="dismissWish(wish.id)">✖</button>
+            <button class="wish-close-btn" (click)="closeWish(wish.id)" aria-label="Close poster">✖</button>
             <h2 class="wish-title">{{ wish.title }}</h2>
             @if (wish.imageBase64) {
               <div class="wish-poster-wrapper">
                 <img [src]="wish.imageBase64" alt="Celebration Poster">
               </div>
             }
-            <button class="wish-continue-btn" (click)="dismissWish(wish.id)">Continue to Menu</button>
+            <button class="wish-continue-btn" (click)="closeWish(wish.id)">Continue to Menu</button>
           </div>
         </div>
       }
@@ -435,7 +435,9 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
     .wish-modal-overlay {
       position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       background: rgba(0,0,0,0.85); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px;
+      transition: opacity 0.3s ease;
     }
+    .wish-modal-overlay.wish-fading { opacity: 0; pointer-events: none; }
     .wish-modal-content {
       background: var(--color-bg); border: 2px solid var(--color-secondary); border-radius: 20px; padding: 18px 20px;
       max-width: 400px; max-height: 88vh; width: 100%; display: flex; flex-direction: column; overflow: hidden;
@@ -547,7 +549,7 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
     }
   `]
 })
-export class LandingComponent implements OnInit {
+export class LandingComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   readonly catalog = inject(CatalogService);
   readonly cart = inject(CartService);
@@ -555,6 +557,18 @@ export class LandingComponent implements OnInit {
 
   private readonly _activeCategory = signal<string>('');
   private readonly _dismissedWishId = signal<string | null>(null);
+  readonly wishClosing = signal(false);
+  private wishAutoCloseTimer: ReturnType<typeof setTimeout> | null = null;
+  private wishFadeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    effect(() => {
+      const wish = this.catalog.activeWish();
+      if (wish && !this.isWishDismissed(wish.id)) {
+        this.startWishAutoClose(wish.id);
+      }
+    });
+  }
 
   readonly productCategories = computed(() => {
     const uniqueCats = new Set<string>();
@@ -583,6 +597,40 @@ export class LandingComponent implements OnInit {
   dismissWish(wishId: string): void {
     this._dismissedWishId.set(wishId);
     sessionStorage.setItem('wish_dismissed_' + wishId, 'true');
+  }
+
+  startWishAutoClose(wishId: string): void {
+    if (this.wishClosing() || this.isWishDismissed(wishId) || this.wishAutoCloseTimer !== null) return;
+    this.wishAutoCloseTimer = setTimeout(() => {
+      this.wishAutoCloseTimer = null;
+      this.closeWish(wishId);
+    }, 3000);
+  }
+
+  closeWish(wishId: string): void {
+    if (this.wishClosing() || this.isWishDismissed(wishId)) return;
+    this.clearWishTimers();
+    this.wishClosing.set(true);
+    this.wishFadeTimer = setTimeout(() => {
+      this.wishFadeTimer = null;
+      this.dismissWish(wishId);
+      this.wishClosing.set(false);
+    }, 300);
+  }
+
+  private clearWishTimers(): void {
+    if (this.wishAutoCloseTimer !== null) {
+      clearTimeout(this.wishAutoCloseTimer);
+      this.wishAutoCloseTimer = null;
+    }
+    if (this.wishFadeTimer !== null) {
+      clearTimeout(this.wishFadeTimer);
+      this.wishFadeTimer = null;
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.clearWishTimers();
   }
 
   goToOrder(id: string): void {
