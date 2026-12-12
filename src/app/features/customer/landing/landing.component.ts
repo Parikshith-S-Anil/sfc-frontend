@@ -46,6 +46,7 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
               @if (auth.isAdmin()) {
                 <a routerLink="/admin/dashboard" class="auth-pill auth-pill-gold">Admin</a>
               }
+              <a routerLink="/profile" class="auth-pill">Profile</a>
               <button type="button" class="auth-pill" (click)="logout()">Sign Out</button>
             } @else {
               <a routerLink="/login" class="auth-pill">Sign In</a>

@@ -199,6 +199,7 @@ export class CartComponent implements OnInit {
     if (user) {
       if (!this.customerName) this.customerName = user.displayName;
       if (!this.customerPhone && user.phone) this.customerPhone = user.phone;
+      if (!this.deliveryAddress && user.address) this.deliveryAddress = user.address;
     }
     if (this.catalog.addons().length === 0) {
       this.catalog.fetchAddons(true).subscribe((addons) => this.catalog.addons.set(addons));
