@@ -21,3 +21,16 @@ export const adminAuthGuard: CanActivateFn = (_route, state) => {
 
   return true;
 };
+
+export const customerAuthGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  if (!auth.isAuthenticated()) {
+    return router.createUrlTree(['/login'], {
+      queryParams: { returnUrl: state.url }
+    });
+  }
+
+  return true;
+};

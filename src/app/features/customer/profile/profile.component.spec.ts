@@ -1,0 +1,109 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import { ProfileComponent } from './profile.component';
+import { customerAuthGuard } from '../../../core/guards/auth.guard';
+import { environment } from '../../../../environments/environment';
+
+describe('ProfileComponent & customerAuthGuard', () => {
+  let httpMock: HttpTestingController;
+
+  const storedUser = {
+    id: 2,
+    username: 'asha',
+    displayName: 'Asha',
+    role: 'Customer',
+    phone: '9876543210',
+    email: 'asha@example.com',
+    address: '12 Beach Rd, Kadakkal'
+  };
+
+  function seedSession(): void {
+    sessionStorage.setItem('sfc_auth_token', 'jwt-customer');
+    sessionStorage.setItem('sfc_auth_user', JSON.stringify(storedUser));
+  }
+
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()]
+    });
+    httpMock = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    httpMock.verify();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it('customerAuthGuard redirects anonymous users to /login with returnUrl', () => {
+    const route = {} as ActivatedRouteSnapshot;
+    const state = { url: '/profile' } as RouterStateSnapshot;
+
+    const result = TestBed.runInInjectionContext(() => customerAuthGuard(route, state));
+
+    expect(result instanceof UrlTree).toBe(true);
+    expect((result as UrlTree).toString()).toContain('/login');
+    expect((result as UrlTree).toString()).toContain('returnUrl');
+  });
+
+  it('customerAuthGuard allows any authenticated role', () => {
+    seedSession();
+    const route = {} as ActivatedRouteSnapshot;
+    const state = { url: '/profile' } as RouterStateSnapshot;
+
+    const result = TestBed.runInInjectionContext(() => customerAuthGuard(route, state));
+    expect(result).toBe(true);
+  });
+
+  it('renders the signed-in user details in view mode', () => {
+    seedSession();
+    const fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Asha');
+    expect(text).toContain('asha@example.com');
+    expect(text).toContain('9876543210');
+    expect(text).toContain('12 Beach Rd, Kadakkal');
+  });
+
+  it('blocks save with an invalid phone and issues no HTTP request', () => {
+    seedSession();
+    const fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.startEdit();
+    component.draft.phone = 'abc';
+    component.save();
+    fixture.detectChanges();
+
+    expect(component.editing()).toBe(true);
+    expect(component.fieldErrors()['phone']).toBeTruthy();
+    httpMock.expectNone(`${environment.apiBaseUrl}/auth/profile`);
+  });
+
+  it('saves a valid profile, returns to view mode, and shows the updated name', () => {
+    seedSession();
+    const fixture = TestBed.createComponent(ProfileComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.startEdit();
+    component.draft.displayName = 'Asha Anil';
+    component.save();
+
+    const req = httpMock.expectOne(`${environment.apiBaseUrl}/auth/profile`);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body.displayName).toBe('Asha Anil');
+    req.flush({ success: true, data: { ...storedUser, displayName: 'Asha Anil' } });
+    fixture.detectChanges();
+
+    expect(component.editing()).toBe(false);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Asha Anil');
+  });
+});
