@@ -1,10 +1,12 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, AfterViewInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
 import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo.component';
+
+const GOOGLE_WEB_CLIENT_ID = '299438256563-936s1eqd12bnmdtkpnm5j2q7qb16ehgl.apps.googleusercontent.com';
 
 @Component({
   selector: 'app-register',
@@ -101,6 +103,13 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
           <button type="submit" class="auth-btn" [disabled]="loading()">
             {{ loading() ? 'Creating Account...' : 'Register' }}
           </button>
+
+          <div class="google-btn-wrapper">
+            <div id="google-signin-btn-register"></div>
+            @if (googleLoading()) {
+              <div class="google-loading">Signing in with Google...</div>
+            }
+          </div>
         </form>
 
         <div class="auth-links">
@@ -182,6 +191,18 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
       opacity: 0.6;
       cursor: not-allowed;
     }
+    .google-btn-wrapper {
+      margin-top: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      min-height: 44px;
+    }
+    .google-loading {
+      font-size: 0.85rem;
+      color: var(--color-text-muted);
+    }
     .auth-links {
       margin-top: 1.4rem;
       display: flex;
@@ -201,7 +222,7 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
     }
   `]
 })
-export class RegisterComponent {
+export class RegisterComponent implements AfterViewInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly notifications = inject(NotificationService);
@@ -213,6 +234,62 @@ export class RegisterComponent {
   password = '';
   confirmPassword = '';
   readonly loading = signal(false);
+  readonly googleLoading = signal(false);
+
+  ngAfterViewInit(): void {
+    this.loadGoogleScript();
+  }
+
+  ngOnDestroy(): void {}
+
+  private loadGoogleScript(): void {
+    if (typeof (window as any).google !== 'undefined') {
+      this.initializeGoogle();
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => this.initializeGoogle();
+    document.head.appendChild(script);
+  }
+
+  private initializeGoogle(): void {
+    const google = (window as any).google;
+    if (!google?.accounts?.id) return;
+
+    google.accounts.id.initialize({
+      client_id: GOOGLE_WEB_CLIENT_ID,
+      callback: (response: any) => this.handleGoogleCredential(response.credential),
+    });
+
+    const btnContainer = document.getElementById('google-signin-btn-register');
+    if (btnContainer) {
+      google.accounts.id.renderButton(btnContainer, {
+        theme: 'filled_black',
+        size: 'large',
+        width: 320,
+        text: 'signup_with',
+      });
+    }
+  }
+
+  private handleGoogleCredential(idToken: string): void {
+    this.googleLoading.set(true);
+    this.auth.googleLogin(idToken).subscribe({
+      next: (res) => {
+        this.googleLoading.set(false);
+        this.notifications.success(`Account created! Welcome, ${res.data?.user.displayName || 'Customer'}.`);
+        this.router.navigateByUrl('/menu');
+      },
+      error: () => {
+        this.googleLoading.set(false);
+        this.notifications.error('Google sign-in failed. Please try again.');
+      }
+    });
+  }
 
   submit(): void {
     const name = this.displayName.trim();

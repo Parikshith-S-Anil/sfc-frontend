@@ -50,6 +50,16 @@ export class AuthService {
     );
   }
 
+  googleLogin(idToken: string): Observable<ApiResponse<LoginResponse>> {
+    return this.http.post<ApiResponse<LoginResponse>>(`${this.apiUrl}/google`, { idToken }).pipe(
+      tap((res) => {
+        if (res.success && res.data) {
+          this.persistSession(res.data);
+        }
+      })
+    );
+  }
+
   verifySession(): Observable<ApiResponse<AdminUser>> {
     return this.http.get<ApiResponse<AdminUser>>(`${this.apiUrl}/me`).pipe(
       tap((res) => {
