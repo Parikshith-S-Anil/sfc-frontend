@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Google OAuth client secret - never commit
+client_secret_*.json

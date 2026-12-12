@@ -61,6 +61,12 @@ export class AuthService {
     );
   }
 
+  /** Refresh the in-memory + stored session user after a profile update. */
+  applyUpdatedUser(user: AdminUser): void {
+    this._user.set(user);
+    sessionStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+  }
+
   logout(redirectTo: string | boolean = true): void {
     this._token.set(null);
     this._user.set(null);

@@ -1,4 +1,4 @@
 export const environment = {
   production: false,
-  apiBaseUrl: 'https://sfc-api.runasp.net/api/v1'
+  apiBaseUrl: 'http://localhost:5177/api/v1'
 };

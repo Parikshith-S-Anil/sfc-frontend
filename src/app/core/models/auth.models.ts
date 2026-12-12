@@ -18,6 +18,14 @@ export interface AdminUser {
   role: string;
   phone?: string | null;
   email?: string | null;
+  address?: string | null;
+}
+
+export interface UpdateProfileRequest {
+  displayName: string;
+  email: string;
+  phone: string;
+  address?: string | null;
 }
 
 export interface LoginResponse {
