@@ -19,7 +19,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       const skipToast = req.context.get(SKIP_ERROR_TOAST);
 
       if (!isCatalogLookup404) {
-        if (error.status === 401 && router.url.startsWith('/admin')) {
+        if (error.status === 401 && (router.url.startsWith('/admin') || router.url.startsWith('/profile'))) {
           auth.logout(true);
           notifications.error('Session expired. Please sign in again.');
         } else if (!skipToast) {

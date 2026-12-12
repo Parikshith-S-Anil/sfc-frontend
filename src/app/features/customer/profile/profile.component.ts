@@ -116,7 +116,7 @@ const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
                 <div class="order-block">
                   <button type="button" class="order-row" (click)="toggleOrder(o.id)" [attr.aria-expanded]="expandedOrderId() === o.id">
                     <span class="order-id">#{{ o.id }}</span>
-                    <span class="order-date">{{ o.createdAt | date:'dd MMM yyyy, hh:mm a' }}</span>
+                    <span class="order-date">{{ o.createdAt | date:'dd MMM yyyy, hh:mm a':'+0530' }}</span>
                     <span class="order-items">{{ orderSummary(o) }}</span>
                     <span class="order-total">₹{{ o.totalAmount }}</span>
                     <span class="status-badge" [ngClass]="statusClass(o.status)">{{ o.status }}</span>
@@ -446,10 +446,13 @@ export class ProfileComponent {
     this.expandedLoading.set(true);
     this.profile.myOrder(id).subscribe({
       next: (order) => {
+        // Guard against stale responses from rapid row switching.
+        if (this.expandedOrderId() !== id) return;
         this.expandedOrder.set(order);
         this.expandedLoading.set(false);
       },
       error: () => {
+        if (this.expandedOrderId() !== id) return;
         this.expandedLoading.set(false);
         this.expandedOrderId.set(null);
       }

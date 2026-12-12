@@ -110,5 +110,6 @@ describe('LandingComponent wish poster auto-close', () => {
     const fixture = createFixtureWithWish();
     fixture.destroy();
     expect(() => vi.advanceTimersByTime(5000)).not.toThrow();
+    expect(sessionStorage.getItem('wish_dismissed_w1')).toBeNull();
   });
 });

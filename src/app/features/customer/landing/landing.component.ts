@@ -566,7 +566,7 @@ export class LandingComponent implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       const wish = this.catalog.activeWish();
-      if (wish && !this.isWishDismissed(wish.id)) {
+      if (wish && !this.isWishDismissed(wish.id) && !this.wishClosing()) {
         this.startWishAutoClose(wish.id);
       }
     });
