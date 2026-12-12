@@ -106,4 +106,91 @@ describe('ProfileComponent & customerAuthGuard', () => {
     expect(component.editing()).toBe(false);
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Asha Anil');
   });
+
+  describe('Past Orders tab', () => {
+    const orderA = {
+      id: 10,
+      customerName: 'Asha',
+      customerPhone: '9876543210',
+      totalAmount: 200,
+      orderType: 'pickup',
+      deliveryAddress: null,
+      specialNote: null,
+      status: 'Completed',
+      createdAt: '2026-12-01T10:00:00Z',
+      items: [
+        {
+          itemId: 'p1', itemType: 'Product', itemName: 'Chicken Bucket',
+          unitPrice: 100, addonsUnitPrice: 0, quantity: 2, lineTotal: 200,
+          selectedAddons: [], complementaryItems: []
+        }
+      ],
+      whatsAppMessage: '', whatsAppUrl: 'https://wa.me/x'
+    };
+    const orderB = { ...orderA, id: 11, totalAmount: 150, status: 'Pending', createdAt: '2026-12-05T10:00:00Z' };
+
+    function openOrdersTab(fixture: ReturnType<typeof TestBed.createComponent<ProfileComponent>>) {
+      fixture.componentInstance.selectOrders();
+      fixture.detectChanges();
+    }
+
+    it('lists orders with id, total, and status', () => {
+      seedSession();
+      const fixture = TestBed.createComponent(ProfileComponent);
+      fixture.detectChanges();
+      openOrdersTab(fixture);
+
+      httpMock
+        .expectOne(`${environment.apiBaseUrl}/orders/my?page=1&pageSize=20`)
+        .flush({ success: true, data: { items: [orderB, orderA], totalCount: 2, page: 1, pageSize: 20, totalPages: 1 } });
+      fixture.detectChanges();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('#11');
+      expect(text).toContain('#10');
+      expect(text).toContain('₹200');
+      expect(text).toContain('Completed');
+      expect(text).toContain('Pending');
+    });
+
+    it('expands an order row to show its items', () => {
+      seedSession();
+      const fixture = TestBed.createComponent(ProfileComponent);
+      fixture.detectChanges();
+      openOrdersTab(fixture);
+      httpMock
+        .expectOne(`${environment.apiBaseUrl}/orders/my?page=1&pageSize=20`)
+        .flush({ success: true, data: { items: [orderA], totalCount: 1, page: 1, pageSize: 20, totalPages: 1 } });
+      fixture.detectChanges();
+
+      const row = (fixture.nativeElement as HTMLElement).querySelector('.order-row') as HTMLElement;
+      row.click();
+      fixture.detectChanges();
+
+      httpMock
+        .expectOne(`${environment.apiBaseUrl}/orders/my/10`)
+        .flush({ success: true, data: orderA });
+      fixture.detectChanges();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+      expect(text).toContain('Chicken Bucket');
+      expect(text).toContain('× 2');
+    });
+
+    it('shows an empty state with a browse-menu link when there are no orders', () => {
+      seedSession();
+      const fixture = TestBed.createComponent(ProfileComponent);
+      fixture.detectChanges();
+      openOrdersTab(fixture);
+      httpMock
+        .expectOne(`${environment.apiBaseUrl}/orders/my?page=1&pageSize=20`)
+        .flush({ success: true, data: { items: [], totalCount: 0, page: 1, pageSize: 20, totalPages: 0 } });
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.textContent).toContain('No orders yet');
+      const link = el.querySelector('a[href="/menu"]');
+      expect(link).toBeTruthy();
+    });
+  });
 });

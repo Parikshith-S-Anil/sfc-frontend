@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ProfileService } from '../../../core/services/profile.service';
 import { NotificationService } from '../../../core/services/notification.service';
+import { OrderDto } from '../../../core/models/order.models';
 
 type ProfileTab = 'details' | 'orders' | 'about' | 'agreement' | 'shop';
 
@@ -94,7 +95,66 @@ const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
       @if (activeTab() === 'orders') {
         <section class="sfc-card">
           <h2 class="section-heading">Past Orders</h2>
-          <p class="placeholder-text">Order history loads here.</p>
+
+          @if (ordersLoading() && orders().length === 0) {
+            <p class="placeholder-text">Loading your orders...</p>
+          } @else if (ordersError()) {
+            <p class="field-error">Could not load your orders.</p>
+            <button type="button" class="btn-cancel" (click)="loadOrders(1)">Retry</button>
+          } @else if (orders().length === 0) {
+            <div class="orders-empty">
+              <p>No orders yet. Your placed orders will appear here.</p>
+              <a routerLink="/menu" class="btn-browse">Browse Menu</a>
+            </div>
+          } @else {
+            <div class="orders-list">
+              @for (o of orders(); track o.id) {
+                <div class="order-block">
+                  <button type="button" class="order-row" (click)="toggleOrder(o.id)" [attr.aria-expanded]="expandedOrderId() === o.id">
+                    <span class="order-id">#{{ o.id }}</span>
+                    <span class="order-date">{{ o.createdAt | date:'dd MMM yyyy, hh:mm a' }}</span>
+                    <span class="order-items">{{ orderSummary(o) }}</span>
+                    <span class="order-total">₹{{ o.totalAmount }}</span>
+                    <span class="status-badge" [ngClass]="statusClass(o.status)">{{ o.status }}</span>
+                  </button>
+
+                  @if (expandedOrderId() === o.id) {
+                    <div class="order-detail">
+                      @if (expandedLoading()) {
+                        <p class="placeholder-text">Loading details...</p>
+                      } @else if (expandedOrder(); as detail) {
+                        <div class="detail-meta">
+                          <span>{{ detail.orderType === 'delivery' ? '🚚 Delivery' : '🏪 Pickup' }}</span>
+                          @if (detail.deliveryAddress) { <span>📍 {{ detail.deliveryAddress }}</span> }
+                          @if (detail.specialNote) { <span>📝 {{ detail.specialNote }}</span> }
+                        </div>
+                        @for (item of detail.items; track item.itemId) {
+                          <div class="detail-item">
+                            <span class="detail-item-name">{{ item.itemName }} × {{ item.quantity }}</span>
+                            @if (item.selectedAddons.length > 0) {
+                              <span class="detail-item-addons">+ {{ item.selectedAddons.join(', ') }}</span>
+                            }
+                            @if (item.complementaryItems.length > 0) {
+                              <span class="detail-item-free">🎁 {{ item.complementaryItems.join(', ') }}</span>
+                            }
+                            <span class="detail-item-total">₹{{ item.lineTotal }}</span>
+                          </div>
+                        }
+                        <div class="detail-grand-total">
+                          <span>Total</span><span>₹{{ detail.totalAmount }}</span>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+            @if (orders().length < ordersTotalCount()) {
+              <button type="button" class="btn-load-more" [disabled]="ordersLoading()" (click)="loadOrders(ordersPage() + 1)">
+                {{ ordersLoading() ? 'Loading...' : 'Load More' }}
+              </button>
+            }
+          }
         </section>
       }
 
@@ -161,6 +221,36 @@ const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
     .btn-save:disabled { background: #ccc; cursor: not-allowed; }
     .btn-cancel { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.3); padding: 12px 24px; border-radius: 999px; font-weight: 800; cursor: pointer; }
     .placeholder-text { color: var(--color-text-muted); }
+    .orders-empty { text-align: center; padding: 30px 10px; }
+    .orders-empty p { color: var(--color-text-muted); margin-bottom: 18px; }
+    .btn-browse { display: inline-block; background: white; color: var(--color-bg); padding: 12px 28px; border-radius: 999px; font-weight: 800; text-decoration: none; text-transform: uppercase; font-size: 0.85rem; }
+    .orders-list { display: flex; flex-direction: column; gap: 10px; }
+    .order-block { border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; overflow: hidden; }
+    .order-row {
+      width: 100%; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      background: rgba(0,0,0,0.15); border: none; color: white; padding: 14px 16px;
+      cursor: pointer; text-align: left; font-family: inherit; font-size: 0.9rem;
+    }
+    .order-row:hover { background: rgba(0,0,0,0.3); }
+    .order-id { font-weight: 900; color: var(--color-secondary); }
+    .order-date { color: var(--color-text-muted); font-size: 0.8rem; }
+    .order-items { flex: 1; min-width: 140px; font-weight: 600; }
+    .order-total { font-weight: 900; font-size: 1.05rem; }
+    .status-badge { font-size: 0.7rem; font-weight: 900; padding: 4px 12px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .status-pending { background: rgba(255,193,7,0.15); color: var(--color-secondary); border: 1px solid rgba(255,193,7,0.4); }
+    .status-completed { background: rgba(27,138,75,0.2); color: #5ef594; border: 1px solid rgba(27,138,75,0.5); }
+    .status-cancelled { background: rgba(244,67,54,0.15); color: #ff8a80; border: 1px solid rgba(244,67,54,0.4); }
+    .status-active { background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.25); }
+    .order-detail { padding: 14px 16px; background: rgba(0,0,0,0.1); border-top: 1px dashed rgba(255,255,255,0.15); }
+    .detail-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.82rem; color: var(--color-text-muted); margin-bottom: 12px; }
+    .detail-item { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.9rem; }
+    .detail-item-name { font-weight: 700; }
+    .detail-item-addons { color: var(--color-secondary); font-size: 0.78rem; }
+    .detail-item-free { color: #5ef594; font-size: 0.78rem; }
+    .detail-item-total { margin-left: auto; font-weight: 800; }
+    .detail-grand-total { display: flex; justify-content: space-between; font-weight: 900; font-size: 1.1rem; color: var(--color-secondary); padding-top: 10px; }
+    .btn-load-more { margin-top: 16px; width: 100%; background: transparent; color: white; border: 1px solid rgba(255,255,255,0.25); padding: 12px; border-radius: 999px; font-weight: 800; cursor: pointer; }
+    .btn-load-more:disabled { opacity: 0.6; cursor: wait; }
   `]
 })
 export class ProfileComponent {
@@ -234,6 +324,73 @@ export class ProfileComponent {
 
   selectOrders(): void {
     this.activeTab.set('orders');
+    if (!this.ordersLoaded && !this.ordersLoading()) {
+      this.loadOrders(1);
+    }
+  }
+
+  readonly orders = signal<OrderDto[]>([]);
+  readonly ordersLoading = signal(false);
+  readonly ordersError = signal(false);
+  readonly ordersTotalCount = signal(0);
+  readonly ordersPage = signal(1);
+  readonly expandedOrderId = signal<number | null>(null);
+  readonly expandedOrder = signal<OrderDto | null>(null);
+  readonly expandedLoading = signal(false);
+  private ordersLoaded = false;
+
+  loadOrders(page: number): void {
+    this.ordersLoading.set(true);
+    this.ordersError.set(false);
+    this.profile.myOrders({ page, pageSize: 20 }).subscribe({
+      next: (result) => {
+        this.orders.update((list) => (page === 1 ? result.items : [...list, ...result.items]));
+        this.ordersTotalCount.set(result.totalCount);
+        this.ordersPage.set(page);
+        this.ordersLoading.set(false);
+        this.ordersLoaded = true;
+      },
+      error: () => {
+        this.ordersLoading.set(false);
+        this.ordersError.set(true);
+      }
+    });
+  }
+
+  toggleOrder(id: number): void {
+    if (this.expandedOrderId() === id) {
+      this.expandedOrderId.set(null);
+      this.expandedOrder.set(null);
+      return;
+    }
+    this.expandedOrderId.set(id);
+    this.expandedOrder.set(null);
+    this.expandedLoading.set(true);
+    this.profile.myOrder(id).subscribe({
+      next: (order) => {
+        this.expandedOrder.set(order);
+        this.expandedLoading.set(false);
+      },
+      error: () => {
+        this.expandedLoading.set(false);
+        this.expandedOrderId.set(null);
+      }
+    });
+  }
+
+  orderSummary(order: OrderDto): string {
+    const first = order.items[0]?.itemName ?? 'Order';
+    const rest = order.items.length - 1;
+    return rest > 0 ? `${first} +${rest} more` : first;
+  }
+
+  statusClass(status: string): string {
+    switch (status.toLowerCase()) {
+      case 'pending': return 'status-pending';
+      case 'completed': return 'status-completed';
+      case 'cancelled': return 'status-cancelled';
+      default: return 'status-active';
+    }
   }
 
   selectShop(): void {
