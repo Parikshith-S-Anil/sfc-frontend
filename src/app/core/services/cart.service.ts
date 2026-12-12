@@ -21,6 +21,8 @@ export class CartService {
   private readonly _cart = signal<CartItem[]>([]);
   readonly cart = this._cart.asReadonly();
 
+  private _lastStorageKey: string | null = null;
+
   readonly cartCount = computed(() =>
     this._cart().reduce((acc, item) => acc + item.quantity, 0)
   );
@@ -35,7 +37,25 @@ export class CartService {
     effect(() => {
       const key = this.storageKey();
       const stored = untracked(() => this.loadStoredCart(key));
+
+      // When a guest logs in (or registers), migrate any guest-cart items
+      // into the new user's cart, then clear the guest cart so it doesn't
+      // leak into the next guest session.
+      if (key.startsWith('sfc_cart_user_') && this._lastStorageKey === 'sfc_cart_guest') {
+        const guestItems = untracked(() => this.loadStoredCart('sfc_cart_guest'));
+        if (guestItems.length > 0 && stored.length === 0) {
+          untracked(() => {
+            localStorage.setItem(key, JSON.stringify(guestItems));
+            localStorage.removeItem('sfc_cart_guest');
+          });
+          this._cart.set(guestItems);
+          this._lastStorageKey = key;
+          return;
+        }
+      }
+
       this._cart.set(stored);
+      this._lastStorageKey = key;
     });
 
     window.addEventListener('storage', (event) => {
