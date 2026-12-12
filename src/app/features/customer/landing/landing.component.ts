@@ -325,6 +325,8 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
 
     /* GALLERY MARQUEE */
     .gallery-marquee-wrapper {
+      /* One variable tunes the scroll speed: higher = slower. Was 40s hardcoded. */
+      --marquee-duration: 80s;
       width: 100%;
       overflow: hidden;
       background: var(--color-bg);
@@ -336,7 +338,7 @@ import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-
     .marquee-content {
       display: flex;
       gap: 20px;
-      animation: scroll-left 40s linear infinite;
+      animation: scroll-left var(--marquee-duration, 80s) linear infinite;
       width: max-content;
     }
     .gallery-marquee-wrapper:hover .marquee-content {
